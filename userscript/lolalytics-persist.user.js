@@ -49,37 +49,18 @@ function createStorage() {
     };
 }
 
-
 (function () {
     "use strict";
 
     const STORAGE_KEY = "lolalytics-persist";
-    const FILTER_KEYS = ["lane", "tier", "region", "patch"];
-
-    function isTierListPage(url) {
-        return url.pathname === "/lol/tierlist/" ||
-               url.pathname === "/lol/tierlist";
-    }
+    const FILTER_KEYS = ["tier", "region", "patch"];
 
     function isMatchupPage(url) {
         return /^\/lol\/[^/]+\/vs\/[^/]+\//.test(url.pathname);
     }
 
-    function isHomePage(url) {
-        return url.pathname === "/";
-    }
-
     function isFilterAllowed(key, url) {
-        if (key === "region" && isMatchupPage(url)) {
-            return false;
-        }
-
-        if (key === "lane" &&
-            (isHomePage(url) || isTierListPage(url))) {
-            return false;
-        }
-
-        return true;
+        return !(key === "region" && isMatchupPage(url));
     }
 
     function getFilters(url = location.href) {
@@ -101,32 +82,13 @@ function createStorage() {
         return filters;
     }
 
-    async function saveFilters(previousUrl = null) {
-        const url = new URL(location.href);
-        const current = getFilters(url.href);
+    async function saveFilters() {
+        const current = getFilters();
         const saved = (await storage.get(STORAGE_KEY)) ?? {};
         const updated = { ...saved, ...current };
 
-        if (previousUrl) {
-            const previous = new URL(previousUrl);
-
-            if (previous.pathname === url.pathname) {
-                for (const key of FILTER_KEYS) {
-                    if (!isFilterAllowed(key, url)) {
-                        continue;
-                    }
-
-                    if (previous.searchParams.has(key) &&
-                        !url.searchParams.has(key)) {
-                        delete updated[key];
-
-                        console.log(
-                            "[Lolalytics Persist] Cleared:", key
-                        );
-                    }
-                }
-            }
-        }
+        // Remove legacy lane preferences.
+        delete updated.lane;
 
         if (JSON.stringify(updated) !== JSON.stringify(saved)) {
             await storage.set(STORAGE_KEY, updated);
@@ -143,11 +105,6 @@ function createStorage() {
 
         if (isMatchupPage(url) && url.searchParams.has("region")) {
             url.searchParams.delete("region");
-            changed = true;
-        }
-
-        if (isHomePage(url) && url.searchParams.has("lane")) {
-            url.searchParams.delete("lane");
             changed = true;
         }
 
@@ -189,10 +146,9 @@ function createStorage() {
             processing = true;
 
             try {
-                const oldUrl = previousUrl;
                 previousUrl = location.href;
 
-                await saveFilters(oldUrl);
+                await saveFilters();
                 await restoreFilters();
             } catch (error) {
                 console.error("[Lolalytics Persist] Error:", error);
