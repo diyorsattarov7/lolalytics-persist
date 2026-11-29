@@ -4,11 +4,17 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 
 function read(file) {
-    return fs.readFileSync(path.join(root, file), "utf8");
+    return fs.readFileSync(path.join(root, file), "utf8")
+        .replace(/\r\n/g, "\n")
+        .trim();
 }
 
 function write(file, content) {
-    fs.writeFileSync(path.join(root, file), content);
+    fs.writeFileSync(
+        path.join(root, file),
+        content.replace(/\r\n/g, "\n").trim(),
+        "utf8"
+    );
 }
 
 const pkg = JSON.parse(read("package.json"));
@@ -35,12 +41,12 @@ const source = [
 
 write(
     "userscript/lolalytics-persist.user.js",
-    `${metadata}\n\n${source}\n`
+    `${metadata}\n\n${source}`
 );
 
 write(
     "extension/content.js",
-    `${source}\n`
+    source
 );
 
 const manifest = JSON.parse(read("extension/manifest.json"));
@@ -48,7 +54,7 @@ manifest.version = version;
 
 write(
     "extension/manifest.json",
-    JSON.stringify(manifest, null, 4) + "\n"
+    JSON.stringify(manifest, null, 4)
 );
 
 console.log(`Built Lolalytics Persist v${version}`);
