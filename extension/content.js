@@ -114,6 +114,70 @@ function createStorage() {
         return false;
     }
 
+
+    function registerPatchListener() {
+        document.addEventListener("click", async (event) => {
+            if (!(event.target instanceof Element)) {
+                return;
+            }
+
+            if (event.defaultPrevented ||
+                event.button !== 0 ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                event.altKey) {
+                return;
+            }
+
+            const anchor = event.target.closest("a[href]");
+
+            if (!anchor) {
+                return;
+            }
+
+            const isPatchSelector = Array.from(
+                anchor.querySelectorAll("div")
+            ).some(element => element.textContent.trim() === "Patch");
+
+            if (!isPatchSelector) {
+                return;
+            }
+
+            const url = new URL(anchor.href);
+
+            if (url.origin !== location.origin) {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            try {
+                const saved = (await storage.get(STORAGE_KEY)) ?? {};
+                const updated = { ...saved };
+                const patch = url.searchParams.get("patch");
+
+                if (patch === null) {
+                    delete updated.patch;
+                } else {
+                    updated.patch = patch;
+                }
+
+                await storage.set(STORAGE_KEY, updated);
+
+                console.log(
+                    "[Lolalytics Persist] Patch selected:",
+                    patch ?? "current"
+                );
+            } catch (error) {
+                console.error("[Lolalytics Persist] Error:", error);
+            }
+
+            location.assign(url.href);
+        }, true);
+    }
+
     async function initialize() {
         await saveFilters();
 
@@ -145,6 +209,8 @@ function createStorage() {
     }
 
     const storage = createStorage();
+
+    registerPatchListener();
 
     initialize().catch(error => {
         console.error("[Lolalytics Persist] Error:", error);
