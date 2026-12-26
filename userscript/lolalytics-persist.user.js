@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lolalytics Persist
 // @namespace    https://github.com/diyorsattarov7
-// @version      0.1.13
+// @version      0.1.14
 // @description  Persist Lolalytics tier, region, and patch.
 // @match        *://lolalytics.com/*
 // @match        *://www.lolalytics.com/*
